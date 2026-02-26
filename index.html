@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Family Finance System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .login-btn {
+      background: #444;
+      color: white;
+    }
+
+    .active-user {
+      background: #00c853;
+    }
+
+    input {
+      padding: 8px;
+      margin: 5px;
+      border-radius: 5px;
+      border: none;
+    }
+
+    .card {
+      background: #222;
+      padding: 15px;
+      margin: 10px auto;
+      border-radius: 10px;
+      width: 350px;
+    }
+
+    .expense {
+      background: #333;
+      padding: 8px;
+      margin: 5px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>💰 Family Finance System</h1>
+
+<div>
+  <button class="login-btn" onclick="login('Jaden')">Jaden</button>
+  <button class="login-btn" onclick="login('Nyla')">Nyla</button>
+  <button class="login-btn" onclick="login('Nicole')">Nicole</button>
+</div>
+
+<h2 id="currentUser"></h2>
+
+<div class="card">
+  <h3>Enter Paycheck</h3>
+  <input type="number" id="paycheckInput" placeholder="Paycheck Amount">
+  <button onclick="addPaycheck()">Add</button>
+</div>
+
+<div class="card">
+  <h3>Set Goal Percentage</h3>
+  <input type="number" id="goalPercent" placeholder="Savings %">
+  <button onclick="setGoal()">Set</button>
+</div>
+
+<div class="card">
+  <h3>Add Expense</h3>
+  <input type="text" id="expenseName" placeholder="Expense Name">
+  <input type="number" id="expenseAmount" placeholder="Amount">
+  <button onclick="addExpense()">Add</button>
+</div>
+
+<div class="card">
+  <h3>Search Expenses</h3>
+  <input type="text" id="searchInput" onkeyup="searchExpenses()" placeholder="Search...">
+</div>
+
+<div class="card">
+  <h3>Summary</h3>
+  <p>Balance: $<span id="balance">0</span></p>
+  <p>Savings: $<span id="savings">0</span></p>
+</div>
+
+<div class="card">
+  <h3>Expenses</h3>
+  <div id="expenseList"></div>
+</div>
+
+<script>
+let currentUser = null;
+
+function login(name) {
+  currentUser = name;
+  document.getElementById("currentUser").innerText = "Logged in as: " + name;
+  loadData();
+}
+
+function getData() {
+  return JSON.parse(localStorage.getItem(currentUser)) || {
+    balance: 0,
+    savings: 0,
+    goalPercent: 20,
+    expenses: []
+  };
+}
+
+function saveData(data) {
+  localStorage.setItem(currentUser, JSON.stringify(data));
+}
+
+function loadData() {
+  const data = getData();
+  document.getElementById("balance").innerText = data.balance.toFixed(2);
+  document.getElementById("savings").innerText = data.savings.toFixed(2);
+  renderExpenses(data.expenses);
+}
+
+function addPaycheck() {
+  const amount = parseFloat(document.getElementById("paycheckInput").value);
+  if (!amount || !currentUser) return;
+
+  let data = getData();
+  let savingsAmount = amount * (data.goalPercent / 100);
+
+  data.savings += savingsAmount;
+  data.balance += (amount - savingsAmount);
+
+  saveData(data);
+  loadData();
+}
+
+function setGoal() {
+  const percent = parseFloat(document.getElementById("goalPercent").value);
+  if (!percent || !currentUser) return;
+
+  let data = getData();
+  data.goalPercent = percent;
+  saveData(data);
+  alert("Goal updated to " + percent + "%");
+}
+
+function addExpense() {
+  const name = document.getElementById("expenseName").value;
+  const amount = parseFloat(document.getElementById("expenseAmount").value);
+  if (!name || !amount || !currentUser) return;
+
+  let data = getData();
+
+  data.balance -= amount;
+
+  data.expenses.push({
+    name,
+    amount
+  });
+
+  saveData(data);
+  loadData();
+}
+
+function renderExpenses(expenses) {
+  const list = document.getElementById("expenseList");
+  list.innerHTML = "";
+
+  expenses.forEach(exp => {
+    const div = document.createElement("div");
+    div.className = "expense";
+    div.innerText = exp.name + " - $" + exp.amount;
+    list.appendChild(div);
+  });
+}
+
+function searchExpenses() {
+  const query = document.getElementById("searchInput").value.toLowerCase();
+  const data = getData();
+
+  const filtered = data.expenses.filter(exp =>
+    exp.name.toLowerCase().includes(query)
+  );
+
+  renderExpenses(filtered);
+}
+</script>
+
+</body>
+</html>
